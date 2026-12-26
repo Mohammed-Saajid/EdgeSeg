@@ -1,7 +1,7 @@
 import torch
 import torch.nn.functional as F
 from .dataset import IGNORE
-from src.edgeseg.config import Config
+from .config import Config
 
 def build_loss(cfg: Config, dataset: torch.utils.data.Dataset, device: torch.device):
     weights = None

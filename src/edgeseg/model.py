@@ -1,4 +1,4 @@
-from src.edgeseg.config import Config
+from .config import Config
 
 def build_model(cfg: Config, num_classes: int):
     import segmentation_models_pytorch as smp
