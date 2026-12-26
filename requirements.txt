@@ -1,0 +1,12 @@
+torch>=2.4
+torchvision
+segmentation-models-pytorch>=0.4
+numpy
+Pillow
+pydantic>=2
+PyYAML
+mlflow>=2.17,<4
+psutil
+nvidia-ml-py
+pytest
+ruff
