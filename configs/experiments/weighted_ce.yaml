@@ -18,3 +18,4 @@ deterministic: warn
 profile: false
 dataset_fingerprinting: false
 checkpoint_upload_interval: 5
+mask_color_tolerance: 64.0

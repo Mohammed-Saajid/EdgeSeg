@@ -25,6 +25,7 @@ class Config(BaseModel):
     profile: bool = False
     dataset_fingerprinting: bool = False
     checkpoint_upload_interval: int = Field(5, ge=1)
+    mask_color_tolerance: float = Field(64.0, ge=0)
 
     @field_validator('deterministic', mode='before')
     @classmethod

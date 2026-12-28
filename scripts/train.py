@@ -101,7 +101,8 @@ def main():
             
         # Initialize Train and Val datasets
         def dataset(split, augment=False):
-            return CamVidDataset(cfg.data_root,split,cfg.height,cfg.width,cfg.ignore_class,augment)
+            return CamVidDataset(cfg.data_root,split,cfg.height,cfg.width,cfg.ignore_class,augment,
+                                 cfg.mask_color_tolerance)
         train = dataset('train',cfg.augment)
         val = dataset('val') if rank==0 else None
         

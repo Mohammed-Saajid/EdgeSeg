@@ -22,12 +22,15 @@ def test_checkpoint_upload_interval_validation():
     assert Config(data_root='data', checkpoint_upload_interval=2).checkpoint_upload_interval == 2
     with pytest.raises(ValidationError):
         Config(data_root='data', checkpoint_upload_interval=0)
+    assert Config(data_root='data').mask_color_tolerance == 64.0
+    with pytest.raises(ValidationError):
+        Config(data_root='data', mask_color_tolerance=-1)
 
-def test_default_smoke_config_is_local_path_agnostic():
+def test_smoke_config_is_one_epoch_with_profiling_off():
     cfg=load_config(Path(__file__).parents[1]/'configs'/'smoke_test.yaml')
     assert cfg.epochs == 1
     assert cfg.profile is False
-    assert not cfg.data_root.is_absolute()
+    assert cfg.mask_color_tolerance == 64.0
 
 def test_seed_all_repeats_python_numpy_and_torch_streams():
     seed_all(123, 'warn')

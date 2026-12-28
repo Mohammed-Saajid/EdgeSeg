@@ -13,8 +13,10 @@ def main():
     p.add_argument('--config',required=True); p.add_argument('--checkpoint',required=True)
     args=p.parse_args(); cfg=load_config(args.config)
     device=torch.device('cuda' if torch.cuda.is_available() else 'cpu')
-    test=CamVidDataset(cfg.data_root,'test',cfg.height,cfg.width,cfg.ignore_class)
-    train=CamVidDataset(cfg.data_root,'train',cfg.height,cfg.width,cfg.ignore_class)
+    test=CamVidDataset(cfg.data_root,'test',cfg.height,cfg.width,cfg.ignore_class,
+                       mask_color_tolerance=cfg.mask_color_tolerance)
+    train=CamVidDataset(cfg.data_root,'train',cfg.height,cfg.width,cfg.ignore_class,
+                        mask_color_tolerance=cfg.mask_color_tolerance)
     cfg.encoder_weights=None
     model=build_model(cfg,len(test.names)).to(device)
     model.load_state_dict(torch.load(args.checkpoint,map_location='cpu',weights_only=False)['model'])

@@ -1,4 +1,5 @@
 import csv
+import warnings
 from pathlib import Path
 import numpy as np
 import torch
@@ -9,12 +10,18 @@ from .transforms import transform
 IGNORE = 255
 
 class CamVidDataset(Dataset):
-    def __init__(self, root, split, height=360, width=480, ignore_class='Void', augment=False):
+    def __init__(self, root, split, height=360, width=480, ignore_class='Void', augment=False,
+                 mask_color_tolerance=64.0):
         self.root = Path(root)
         self.height, self.width, self.augment = height, width, augment
+        self.mask_color_tolerance = mask_color_tolerance
+        self._reported_color_repair = False
         with (self.root / 'class_dict.csv').open(newline='') as f:
             rows = list(csv.DictReader(f))
         self.names = [r['name'] for r in rows if r['name'] != ignore_class]
+        self.color_names = [r['name'] for r in rows]
+        self.color_ids = [IGNORE if r['name'] == ignore_class else self.names.index(r['name'])
+                          for r in rows]
         self.colors = [tuple(int(r[k]) for k in ('r','g','b')) for r in rows]
         self.lookup = np.full(1 << 24, -1, dtype=np.int16)
         for r, (red, green, blue) in zip(rows, self.colors):
@@ -42,9 +49,31 @@ class CamVidDataset(Dataset):
         rgb = rgb.astype(np.int32)
         ids = self.lookup[(rgb[...,0] << 16) | (rgb[...,1] << 8) | rgb[...,2]]
         if (ids < 0).any():
-            colors, counts = np.unique(rgb[ids < 0], axis=0, return_counts=True)
-            details = ', '.join(f'{tuple(int(channel) for channel in color)}: {count}'
-                                for color, count in zip(colors[:10], counts[:10]))
-            extra = f' (and {len(colors) - 10} more)' if len(colors) > 10 else ''
-            raise ValueError(f'Unknown mask colors in {self.masks[index]}: {details}{extra}')
+            invalid = ids < 0
+            colors, inverse, counts = np.unique(rgb[invalid], axis=0, return_inverse=True,
+                                                return_counts=True)
+            palette = np.asarray(self.colors, dtype=np.float32)
+            distances = np.linalg.norm(colors[:, None, :].astype(np.float32) -
+                                       palette[None, :, :], axis=2)
+            nearest = distances.argmin(axis=1)
+            nearest_distance = distances[np.arange(len(colors)), nearest]
+            ambiguous = ((np.partition(distances, 1, axis=1)[:, 1] - nearest_distance) < 1e-6
+                         if len(self.colors) > 1 else np.zeros(len(colors), dtype=bool))
+            rejected = (nearest_distance > self.mask_color_tolerance) | ambiguous
+            if rejected.any():
+                details = ', '.join(
+                    f'{tuple(int(channel) for channel in colors[i])}: {counts[i]}, '
+                    f'nearest {self.color_names[nearest[i]]} '
+                    f'{tuple(self.colors[nearest[i]])} (distance {nearest_distance[i]:.1f})'
+                    for i in np.flatnonzero(rejected)[:10])
+                extra = f' (and {int(rejected.sum()) - 10} more)' if rejected.sum() > 10 else ''
+                raise ValueError(f'Unknown or ambiguous mask colors in {self.masks[index]}: '
+                                 f'{details}{extra}')
+            ids[invalid] = np.asarray(self.color_ids, dtype=np.int64)[nearest[inverse]]
+            if not self._reported_color_repair:
+                warnings.warn(
+                    f'Mapped {int(counts.sum())} near-palette pixels in {self.masks[index]} '
+                    f'using mask_color_tolerance={self.mask_color_tolerance:g}',
+                    RuntimeWarning, stacklevel=2)
+                self._reported_color_repair = True
         return x, torch.from_numpy(ids.astype(np.int64))

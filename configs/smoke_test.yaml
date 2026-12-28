@@ -17,4 +17,5 @@ augment: false
 deterministic: warn
 profile: false
 checkpoint_upload_interval: 5
+mask_color_tolerance: 64.0
 dataset_fingerprinting: false
