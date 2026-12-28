@@ -11,3 +11,13 @@ def test_rgb_mask(tmp_path):
     x,y=ds[0]
     assert x.shape==(3,2,2)
     assert y.unique().tolist()==[0]
+
+def test_configured_height_and_width_order(tmp_path):
+    (tmp_path/'class_dict.csv').write_text('name,r,g,b\nRoad,128,0,0\n')
+    for name in ['train','train_labels']:
+        (tmp_path/name).mkdir()
+    Image.new('RGB',(2,2)).save(tmp_path/'train/a.png')
+    Image.new('RGB',(2,2),(128,0,0)).save(tmp_path/'train_labels/a.png')
+    x,y=CamVidDataset(tmp_path,'train',height=3,width=5)[0]
+    assert x.shape == (3,3,5)
+    assert y.shape == (3,5)
