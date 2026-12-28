@@ -55,10 +55,10 @@ python scripts/train.py --config configs/baseline.yaml --resume-mlflow-run MLflo
 
 Keep the original `epochs` value when resuming so the cosine scheduler retains its original horizon. Recovery is at epoch boundaries and restores model, optimizer, scheduler, scaler, per rank RNG state, completed epoch and best validation mIoU. For a local resume, a sibling `best.pt` is carried into the new output directory. Checkpoints should come from trusted sources and use the same world size, dataset class mapping, and compatible training config.
 
-Evaluate the held out test split:
+Evaluate validation by default. Request the held out test split explicitly; add `--mlflow` to create a separate evaluation run in the configured experiment. `--training-run-id` records and tags the originating training run.
 
 ```bash
-python scripts/evaluate.py --config configs/baseline.yaml --checkpoint runs/RUN_ID/best.pt
+python scripts/evaluate.py --config configs/baseline.yaml --checkpoint runs/RUN_ID/best.pt --split test --mlflow --training-run-id MLflow_RUN_ID
 ```
 
 Do not tune on test results.
