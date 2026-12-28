@@ -13,5 +13,6 @@ def calculate_metrics(matrix):
     tp = m.diag()
     union = m.sum(0) + m.sum(1) - tp
     iou = torch.where(union > 0, tp / union, float('nan'))
-    return {'miou': iou.nanmean().item(), 'pixel_accuracy': (tp.sum()/m.sum()).item(),
+    accuracy = tp.sum() / m.sum() if m.sum() > 0 else torch.tensor(float('nan'), device=m.device)
+    return {'miou': iou.nanmean().item(), 'pixel_accuracy': accuracy.item(),
             'per_class_iou': iou.cpu().tolist()}
