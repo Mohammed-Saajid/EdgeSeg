@@ -88,9 +88,10 @@ def main():
         startup_error = [None]
         if rank==0: # for the base process alone
             try:
+                run_manifest = manifest(cfg.data_root, cfg.dataset_fingerprinting, cfg.deterministic)
                 (out/'config.json').write_text(json.dumps(params,indent=2)) # write config in out dir
-                (out/'manifest.json').write_text(json.dumps(manifest(cfg.data_root, cfg.dataset_fingerprinting, cfg.deterministic),indent=2)) # write manifest in out
-                tracker = Tracker(cfg.experiment, {**params,'world_size':world,'global_batch':cfg.batch_size*world,'profile_run':args.profile or cfg.profile,'resume':str(args.resume),'determinism_mode':cfg.deterministic,'parent_run_id':parent_run_id}, parent_run_id)
+                (out/'manifest.json').write_text(json.dumps(run_manifest,indent=2)) # write manifest in out
+                tracker = Tracker(cfg.experiment, {**params,'world_size':world,'global_batch':cfg.batch_size*world,'profile_run':args.profile or cfg.profile,'resume':str(args.resume),'determinism_mode':cfg.deterministic,'parent_run_id':parent_run_id,'git_commit_sha':run_manifest.get('git_commit')}, parent_run_id)
                 tracker.artifact(out/'config.json'); tracker.artifact(out/'manifest.json')
             except Exception as exc:
                 startup_error[0] = type(exc).__name__

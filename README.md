@@ -61,6 +61,17 @@ Evaluate validation by default. Request the held out test split explicitly; add 
 python scripts/evaluate.py --config configs/baseline.yaml --checkpoint runs/RUN_ID/best.pt --split test --mlflow --training-run-id MLflow_RUN_ID
 ```
 
+After a successful test evaluation with `--mlflow` and `--training-run-id`, evaluation writes `experiments/E00/results.md` (or the matching `E01` directory) from the training and evaluation MLflow runs. To regenerate a report later, or create a training and validation report before test evaluation, use:
+
+```bash
+python scripts/generate_report.py \
+    --training-run-id TRAIN_RUN_ID \
+    --evaluation-run-id EVALUATION_RUN_ID \
+    --output experiments/E00/results.md
+```
+
+`--evaluation-run-id` is optional; if omitted, the generator looks for a linked test evaluation run and otherwise writes a partial report. The generator reads MLflow metric history, selects the best validation mIoU epoch, and reads validation loss at that epoch. It displays missing and NaN values as unavailable; NaN per-class IoU means that class had zero union in the confusion matrix and is not reported as zero. A dataset root is included as the dataset identity; an immutable dataset fingerprint is available only when training recorded dataset fingerprinting.
+
 Do not tune on test results.
 
 ## Kaggle smoke and recovery commands

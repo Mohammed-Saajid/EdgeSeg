@@ -1,16 +1,28 @@
 import argparse
 import hashlib
 import json
+import subprocess
 import tempfile
 from pathlib import Path
+
 import torch
 from torch.utils.data import DataLoader
+
 from edgeseg.config import load_config
 from edgeseg.dataset import CamVidDataset
-from edgeseg.model import build_model
-from edgeseg.losses import build_loss
 from edgeseg.evaluator import evaluate
 from edgeseg.instrumentation.tracker import Tracker
+from edgeseg.losses import build_loss
+from edgeseg.model import build_model
+from edgeseg.reporting import default_report_path, generate_report
+
+
+def _git_commit():
+    try:
+        return subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True,
+                                       stderr=subprocess.DEVNULL).strip()
+    except (OSError, subprocess.CalledProcessError):
+        return ''
 
 
 def _sha256(path):
@@ -53,7 +65,10 @@ def run_evaluation(config_path, checkpoint, split='val', use_mlflow=False,
                           mask_color_tolerance=cfg.mask_color_tolerance)
     cfg.encoder_weights = None
     model = build_model(cfg, len(dataset.names)).to(device)
-    model.load_state_dict(torch.load(checkpoint, map_location='cpu', weights_only=False)['model'])
+    checkpoint_state = torch.load(checkpoint, map_location='cpu', weights_only=False)
+    model.load_state_dict(checkpoint_state['model'])
+    training_run_id = (training_run_id or
+                       (checkpoint_state.get('provenance') or {}).get('run_id'))
     metrics, matrix = evaluate(model, DataLoader(dataset, batch_size=cfg.batch_size,
                                                   num_workers=cfg.workers),
                                build_loss(cfg, train, device), device, len(dataset.names))
@@ -63,12 +78,17 @@ def run_evaluation(config_path, checkpoint, split='val', use_mlflow=False,
     if use_mlflow:
         params = {**config_values, 'checkpoint_path': str(Path(checkpoint).resolve()),
                   'checkpoint_sha256': _sha256(checkpoint), 'dataset_split': split,
-                  'training_run_id': training_run_id or ''}
+                  'training_run_id': training_run_id or '', 'git_commit_sha': _git_commit()}
         tracker = Tracker(cfg.experiment, params, training_run_id)
+        evaluation_run_id = tracker.run.info.run_id
         try:
             _log_evaluation(tracker, metrics, matrix, dataset.names, config_path, split)
         finally:
             tracker.close()
+        if split == 'test' and training_run_id:
+            report_path = default_report_path(cfg.experiment)
+            generate_report(training_run_id, report_path, evaluation_run_id)
+            print(f'Report written to {report_path}')
     return metrics, matrix
 
 def main():
