@@ -42,5 +42,9 @@ class CamVidDataset(Dataset):
         rgb = rgb.astype(np.int32)
         ids = self.lookup[(rgb[...,0] << 16) | (rgb[...,1] << 8) | rgb[...,2]]
         if (ids < 0).any():
-            raise ValueError(f'Unknown mask color in {self.masks[index]}')
+            colors, counts = np.unique(rgb[ids < 0], axis=0, return_counts=True)
+            details = ', '.join(f'{tuple(int(channel) for channel in color)}: {count}'
+                                for color, count in zip(colors[:10], counts[:10]))
+            extra = f' (and {len(colors) - 10} more)' if len(colors) > 10 else ''
+            raise ValueError(f'Unknown mask colors in {self.masks[index]}: {details}{extra}')
         return x, torch.from_numpy(ids.astype(np.int64))
