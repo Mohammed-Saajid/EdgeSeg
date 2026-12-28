@@ -1,9 +1,9 @@
 data_root: /kaggle/input/datasets/carlolepelaars/camvid/CamVid
-output_dir: runs
+output_dir: /kaggle/working/runs
 experiment: edgeseg
 seed: 42
-height: 960
-width: 720
+height: 720
+width: 960
 batch_size: 8
 workers: 2
 epochs: 30
