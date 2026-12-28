@@ -1,4 +1,4 @@
-data_root: data/CamVid
+data_root: /kaggle/input/datasets/carlolepelaars/camvid/CamVid
 output_dir: runs
 experiment: edgeseg-smoke-test
 seed: 42
