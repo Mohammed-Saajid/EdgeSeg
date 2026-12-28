@@ -1,5 +1,5 @@
 data_root: /kaggle/input/datasets/carlolepelaars/camvid/CamVid
-output_dir: runs
+output_dir: /kaggle/working/runs
 experiment: edgeseg
 seed: 42
 height: 720
