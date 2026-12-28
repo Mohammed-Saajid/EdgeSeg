@@ -11,7 +11,10 @@ from pathlib import Path
 def seed_all(seed, deterministic):
     random.seed(seed); np.random.seed(seed); torch.manual_seed(seed)
     torch.backends.cudnn.benchmark = not deterministic
-    torch.use_deterministic_algorithms(deterministic)
+    torch.use_deterministic_algorithms(
+        deterministic,
+        warn_only=True,
+        )
 
 def manifest(root: Path, dataset_fingerprinting: bool = False):
     def command(*args):
