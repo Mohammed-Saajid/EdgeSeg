@@ -1,5 +1,5 @@
-data_root: /kaggle/input/datasets/carlolepelaars/camvid/CamVid
-output_dir: /kaggle/working/runs
+data_root: data/CamVid
+output_dir: runs
 experiment: edgeseg
 seed: 42
 height: 720
@@ -14,6 +14,7 @@ amp: true
 ignore_class: Void
 loss: weighted_ce
 augment: false
-deterministic: true
+deterministic: warn
 profile: false
 dataset_fingerprinting: false
+checkpoint_upload_interval: 5

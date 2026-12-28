@@ -1,7 +1,7 @@
 from pathlib import Path
 from typing import Literal
 import yaml
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 class Config(BaseModel):
     model_config = ConfigDict(extra='forbid')
@@ -21,9 +21,17 @@ class Config(BaseModel):
     ignore_class: str | None = 'Void'
     loss: Literal['ce', 'weighted_ce', 'ce_dice'] = 'ce'
     augment: bool = False
-    deterministic: bool = True
+    deterministic: Literal['strict', 'warn', 'off'] = 'warn'
     profile: bool = False
     dataset_fingerprinting: bool = False
+    checkpoint_upload_interval: int = Field(5, ge=1)
+
+    @field_validator('deterministic', mode='before')
+    @classmethod
+    def legacy_determinism(cls, value):
+        if isinstance(value, bool):
+            return 'warn' if value else 'off'
+        return value
 
 def load_config(path: str | Path) -> Config:
     return Config.model_validate(yaml.safe_load(Path(path).read_text()))
