@@ -27,18 +27,26 @@ def train_one_epoch(model, loader, criterion, optimizer, scaler, device, n, amp,
             scaler.step(optimizer); scaler.update()
             
         update_confusion(matrix, logits.detach(), y)
-        totals += torch.stack(
-            (
-                loss.detach().double()*x.size(0), # Accumulated batch-size-weighted loss
-                loss.new_tensor(x.size(0)).double(), # Total number of images processed
-                loss.new_tensor(1).double())) # Total number of batch iterations
+        if hasattr(criterion, 'epoch_stats'):
+            loss_sum, loss_weight = criterion.epoch_stats(logits.detach(), y)
+        else:
+            loss_sum, loss_weight = loss.detach() * x.size(0), loss.new_tensor(x.size(0))
+        totals += torch.stack((loss_sum.double(), loss_weight.double(),
+                               loss.new_tensor(x.size(0)).double()))
         if profiler:
             profiler.step()
     reduce_sum(matrix); reduce_sum(totals)
     if device.type == 'cuda':
         torch.cuda.synchronize(device)
-    elapsed = time.perf_counter()-start
+    elapsed = torch.tensor(time.perf_counter()-start, dtype=torch.float64, device=device)
+    peak = torch.tensor(torch.cuda.max_memory_allocated(device) if device.type=='cuda' else 0,
+                        dtype=torch.float64, device=device)
+    if torch.distributed.is_initialized():
+        torch.distributed.all_reduce(elapsed, op=torch.distributed.ReduceOp.MAX)
+        torch.distributed.all_reduce(peak, op=torch.distributed.ReduceOp.MAX)
+    elapsed = elapsed.item()
     result = calculate_metrics(matrix)
-    result.update(loss=(totals[0]/totals[1]).item(), images_per_second=totals[1].item()/elapsed,
-                  epoch_seconds=elapsed, peak_vram_bytes=torch.cuda.max_memory_allocated(device) if device.type=='cuda' else 0)
+    result.update(loss=(totals[0]/totals[1]).item() if totals[1] else float('nan'),
+                  images_per_second=totals[2].item()/elapsed,
+                  epoch_seconds=elapsed, peak_vram_bytes=peak.item())
     return result
