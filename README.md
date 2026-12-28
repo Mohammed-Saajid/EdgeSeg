@@ -11,7 +11,7 @@ pip install -r requirements.txt
 pip install -e .
 ```
 
-The default config uses `data/CamVid` and `runs`, so it contains no machine specific dataset paths. The dataset root must contain `class_dict.csv`, `train`, `train_labels`, `val`, `val_labels`, `test`, and `test_labels`. CSV columns are `name,r,g,b`. Near-palette mask pixels are mapped to their closest class when their RGB Euclidean distance is at most `mask_color_tolerance` (default 64); exact ties and farther colors fail with an error. Repairs emit a warning. Void is excluded and other classes are remapped contiguously. Image resize uses `(width, height)` while config fields are named `height` and `width`.
+The default config uses `data/CamVid` and `runs`, so it contains no machine specific dataset paths. The dataset root must contain `class_dict.csv`, `train`, `train_labels`, `val`, `val_labels`, `test`, and `test_labels`. CSV columns are `name,r,g,b`. Near-palette mask pixels are mapped to their closest class when their RGB Euclidean distance is at most `mask_color_tolerance` (default 64). Equidistant colors are treated as Void because their class cannot be determined from RGB alone; colors farther away fail explicitly. Repairs and ignored ambiguous pixels emit a warning. Void is excluded and other classes are remapped contiguously. Image resize uses `(width, height)` while config fields are named `height` and `width`.
 
 ## Train
 

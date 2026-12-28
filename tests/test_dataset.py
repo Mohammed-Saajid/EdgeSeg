@@ -38,15 +38,16 @@ def test_nearby_mask_color_maps_to_closest_palette_class(tmp_path):
         (tmp_path/name).mkdir()
     Image.new('RGB',(2,2)).save(tmp_path/'train/a.png')
     Image.new('RGB',(2,2),(128,0,10)).save(tmp_path/'train_labels/a.png')
-    with pytest.warns(RuntimeWarning, match='Mapped 4 near-palette pixels'):
+    with pytest.warns(RuntimeWarning, match='Repaired 4 near-palette pixels'):
         _,mask=CamVidDataset(tmp_path,'train',2,2)[0]
     assert mask.unique().tolist() == [0]
 
-def test_ambiguous_mask_color_still_fails(tmp_path):
+def test_ambiguous_mask_color_is_ignored(tmp_path):
     (tmp_path/'class_dict.csv').write_text('name,r,g,b\nVoid,0,0,0\nPedestrian,64,64,0\n')
     for name in ['train','train_labels']:
         (tmp_path/name).mkdir()
     Image.new('RGB',(2,2)).save(tmp_path/'train/a.png')
     Image.new('RGB',(2,2),(32,32,0)).save(tmp_path/'train_labels/a.png')
-    with pytest.raises(ValueError, match='ambiguous mask colors'):
-        CamVidDataset(tmp_path,'train',2,2)[0]
+    with pytest.warns(RuntimeWarning, match='ignored 4 ambiguous pixels'):
+        _,mask=CamVidDataset(tmp_path,'train',2,2)[0]
+    assert mask.unique().tolist() == [255]

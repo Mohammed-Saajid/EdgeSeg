@@ -59,7 +59,7 @@ class CamVidDataset(Dataset):
             nearest_distance = distances[np.arange(len(colors)), nearest]
             ambiguous = ((np.partition(distances, 1, axis=1)[:, 1] - nearest_distance) < 1e-6
                          if len(self.colors) > 1 else np.zeros(len(colors), dtype=bool))
-            rejected = (nearest_distance > self.mask_color_tolerance) | ambiguous
+            rejected = nearest_distance > self.mask_color_tolerance
             if rejected.any():
                 details = ', '.join(
                     f'{tuple(int(channel) for channel in colors[i])}: {counts[i]}, '
@@ -69,10 +69,13 @@ class CamVidDataset(Dataset):
                 extra = f' (and {int(rejected.sum()) - 10} more)' if rejected.sum() > 10 else ''
                 raise ValueError(f'Unknown or ambiguous mask colors in {self.masks[index]}: '
                                  f'{details}{extra}')
-            ids[invalid] = np.asarray(self.color_ids, dtype=np.int64)[nearest[inverse]]
+            repaired_ids = np.asarray(self.color_ids, dtype=np.int64)[nearest[inverse]]
+            repaired_ids[ambiguous[inverse]] = IGNORE
+            ids[invalid] = repaired_ids
             if not self._reported_color_repair:
                 warnings.warn(
-                    f'Mapped {int(counts.sum())} near-palette pixels in {self.masks[index]} '
+                    f'Repaired {int((~ambiguous).dot(counts))} near-palette pixels and ignored '
+                    f'{int(ambiguous.dot(counts))} ambiguous pixels in {self.masks[index]} '
                     f'using mask_color_tolerance={self.mask_color_tolerance:g}',
                     RuntimeWarning, stacklevel=2)
                 self._reported_color_repair = True
